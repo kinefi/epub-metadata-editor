@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import sqlite3
 import urllib.error
 import urllib.request
 import zipfile
@@ -34,6 +35,31 @@ class NetworkError(BookError):
 class BookService:
     """Service for handling EPUB-specific business logic."""
 
+    def __init__(self, cache_path: str | Path | None = None):
+        if cache_path is None:
+            cache_path = (
+                Path.home() / ".cache" / "epub-metadata-editor" / "metadata.sqlite3"
+            )
+        self.cache_path = Path(cache_path)
+        self._init_cache()
+
+    def _init_cache(self) -> None:
+        try:
+            self.cache_path.parent.mkdir(parents=True, exist_ok=True)
+            with sqlite3.connect(self.cache_path) as connection:
+                connection.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS metadata_cache (
+                        path TEXT PRIMARY KEY,
+                        size INTEGER NOT NULL,
+                        mtime_ns INTEGER NOT NULL,
+                        metadata TEXT NOT NULL
+                    )
+                    """
+                )
+        except sqlite3.Error as e:
+            logger.debug("Could not initialize metadata cache: %s", e)
+
     def find_books(self, directory: str | Path, recursive: bool = True) -> list[Path]:
         """Finds EPUB files in the given directory."""
         return FileService.find_files(directory, "*.epub", recursive)
@@ -41,6 +67,15 @@ class BookService:
     def get_metadata(self, path: str | Path) -> dict[str, any]:
         """Extract basic metadata from an EPUB file efficiently."""
         path = Path(path)
+        stat = None
+        try:
+            stat = path.stat()
+            cached = self._read_cache(path, stat.st_size, stat.st_mtime_ns)
+            if cached is not None:
+                return cached
+        except OSError:
+            cached = None
+
         metadata = {
             "title": "Unknown Title",
             "author": "Unknown Author",
@@ -71,9 +106,47 @@ class BookService:
                 metadata["date"] = self._get_text_or_default(date_elem, "")
                 metadata["isbn"] = self._extract_isbn(identifier_elems)
 
+            if stat is not None:
+                self._write_cache(path, stat.st_size, stat.st_mtime_ns, metadata)
         except (zipfile.BadZipFile, etree.XMLSyntaxError, OSError) as e:
             logger.error(f"Failed to read metadata from {path}: {e}")
         return metadata
+
+    def _read_cache(
+        self, path: Path, size: int, mtime_ns: int
+    ) -> dict[str, any] | None:
+        try:
+            with sqlite3.connect(self.cache_path) as connection:
+                row = connection.execute(
+                    """
+                    SELECT metadata
+                    FROM metadata_cache
+                    WHERE path = ? AND size = ? AND mtime_ns = ?
+                    """,
+                    (str(path), size, mtime_ns),
+                ).fetchone()
+            return json.loads(row[0]) if row else None
+        except (sqlite3.Error, json.JSONDecodeError, TypeError):
+            return None
+
+    def _write_cache(
+        self, path: Path, size: int, mtime_ns: int, metadata: dict[str, any]
+    ) -> None:
+        try:
+            with sqlite3.connect(self.cache_path) as connection:
+                connection.execute(
+                    """
+                    INSERT INTO metadata_cache (path, size, mtime_ns, metadata)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(path) DO UPDATE SET
+                        size = excluded.size,
+                        mtime_ns = excluded.mtime_ns,
+                        metadata = excluded.metadata
+                    """,
+                    (str(path), size, mtime_ns, json.dumps(metadata)),
+                )
+        except sqlite3.Error as e:
+            logger.debug("Could not write metadata cache: %s", e)
 
     def _get_text_or_default(self, element: etree._Element | None, default: str) -> str:
         """Safely extracts text from an XML element or returns a default."""
