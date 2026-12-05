@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced EPUB Metadata Editor</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- JSZip Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen py-8 px-4 text-slate-800">
+    <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
+        <!-- Header -->
+        <div class="bg-indigo-600 px-8 py-6 text-white">
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold flex items-center gap-2" data-i18n="title">📚 Advanced EPUB Metadata Editor</h1>
+                    <p class="text-indigo-100 text-sm mt-1" data-i18n="subtitle">Safely edit EPUB metadata and covers in your browser.</p>
+                </div>
+                <label class="flex items-center gap-2 text-sm">
+                    <span data-i18n="language">Language</span>
+                    <select id="languageSelect" class="rounded-lg border-0 bg-white px-2 py-1.5 text-slate-800">
+                        <option value="en">English</option>
+                        <option value="tr">Türkçe</option>
+                    </select>
+                </label>
+            </div>
+        </div>
+
+        <div class="p-8">
+            <!-- File upload area -->
+            <div class="mb-8">
+                <label class="block text-sm font-semibold text-slate-700 mb-2" data-i18n="selectFile">Select EPUB File</label>
+                <input type="file" id="epubFile" accept=".epub" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-5 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer border border-slate-300 rounded-xl p-1 bg-slate-50"/>
+            </div>
+
+            <!-- Main editor (hidden until a file is loaded) -->
+            <div id="editorSection" class="hidden space-y-8">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 border-b pb-8">
+                    <!-- Left column: cover and EPUB version -->
+                    <div class="flex flex-col items-center space-y-4">
+                        <span class="text-sm font-semibold text-slate-700" data-i18n="coverImage">Cover Image</span>
+                        <div class="w-48 h-64 border-2 border-dashed border-slate-300 rounded-xl overflow-hidden bg-slate-50 flex items-center justify-center relative group">
+                            <img id="coverPreview" src="" alt="Cover preview" class="hidden w-full h-full object-cover">
+                            <span id="noCoverText" class="text-xs text-slate-400 text-center px-4" data-i18n="noCover">No Cover Found</span>
+                        </div>
+
+                        <label class="w-full text-center bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2 px-4 rounded-xl cursor-pointer text-sm transition">
+                            <span data-i18n="changeCover">📷 Change Cover</span>
+                            <input type="file" id="coverInput" accept="image/*" class="hidden">
+                        </label>
+
+                        <!-- EPUB Sürüm Bilgisi ve Dönüştürücü -->
+                        <div class="w-full bg-slate-50 p-4 rounded-xl border border-slate-200 mt-4 text-center">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500" data-i18n="currentVersion">Current EPUB Version</span>
+                            <div id="versionBadge" class="text-lg font-bold text-indigo-600 my-1">EPUB -</div>
+                            <button id="upgradeVersionBtn" class="hidden w-full mt-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 px-3 rounded-lg shadow transition">
+                                <span data-i18n="upgrade">🚀 Upgrade to EPUB 3</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right column: metadata form fields -->
+                    <div class="md:col-span-2 space-y-4">
+                        <h3 class="text-md font-bold text-slate-900 border-b pb-2" data-i18n="basicInfo">Basic Information</h3>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="bookTitle">Book Title</label>
+                                <input type="text" id="titleInput" class="w-full rounded-xl border-slate-300 border p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="author">Author</label>
+                                <input type="text" id="authorInput" class="w-full rounded-xl border-slate-300 border p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="publisher">Publisher</label>
+                                <input type="text" id="publisherInput" class="w-full rounded-xl border-slate-300 border p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="bookLanguage">Language</label>
+                                <input type="text" id="languageInput" class="w-full rounded-xl border-slate-300 border p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <h3 class="text-md font-bold text-slate-900 border-b pt-4 pb-2" data-i18n="additionalInfo">Additional Metadata</h3>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="isbn">ISBN / Identifier</label>
+                                <input type="text" id="isbnInput" class="w-full rounded-xl border-slate-300 border p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="publicationDate">Publication Date</label>
+                                <input type="date" id="dateInput" class="w-full rounded-xl border-slate-300 border p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="subject">Category / Tags (Subject)</label>
+                                <input type="text" id="subjectInput" placeholder="Example: Fiction, Science Fiction" data-i18n-placeholder="subjectPlaceholder" class="w-full rounded-xl border-slate-300 border p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="series">Series Name</label>
+                                <input type="text" id="seriesInput" placeholder="Example: Foundation Series" data-i18n-placeholder="seriesPlaceholder" class="w-full rounded-xl border-slate-300 border p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="description">Description / Summary</label>
+                            <textarea id="descriptionInput" rows="3" class="w-full rounded-xl border-slate-300 border p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Save and download button -->
+                <div>
+                    <button id="saveBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                        <span data-i18n="download">💾 Download Updated EPUB</span>
+                    </button>
+                    <p id="downloadNamePreview" class="text-xs text-center text-slate-500 mt-2 font-mono"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const translations = {
+            en: {
+                title: "📚 Advanced EPUB Metadata Editor",
+                subtitle: "Safely edit EPUB metadata and covers in your browser.",
+                language: "Language",
+                selectFile: "Select EPUB File",
+                coverImage: "Cover Image",
+                noCover: "No Cover Found",
+                changeCover: "📷 Change Cover",
+                currentVersion: "Current EPUB Version",
+                upgrade: "🚀 Upgrade to EPUB 3",
+                basicInfo: "Basic Information",
+                bookTitle: "Book Title",
+                author: "Author",
+                publisher: "Publisher",
+                bookLanguage: "Language",
+                additionalInfo: "Additional Metadata",
+                isbn: "ISBN / Identifier",
+                publicationDate: "Publication Date",
+                subject: "Category / Tags (Subject)",
+                subjectPlaceholder: "Example: Fiction, Science Fiction",
+                series: "Series Name",
+                seriesPlaceholder: "Example: Foundation Series",
+                description: "Description / Summary",
+                download: "💾 Download Updated EPUB",
+                downloadFile: "Download File",
+                authorFallback: "Author",
+                titleFallback: "Book",
+                invalidFile: "Invalid EPUB file!",
+                readError: "An error occurred while reading the EPUB file!",
+                upgraded: "The EPUB version was updated to 3.0!",
+                tableOfContents: "Table of Contents",
+                start: "Start"
+            },
+            tr: {
+                title: "📚 Gelişmiş EPUB Metadata Editor",
+                subtitle: "EPUB dosyalarınızın metadatasını ve kapağını tarayıcınızda güvenle düzenleyin.",
+                language: "Dil",
+                selectFile: "EPUB Dosyası Seçin",
+                coverImage: "Kapak Resmi",
+                noCover: "Kapak Bulunamadı",
+                changeCover: "📷 Kapağı Değiştir",
+                currentVersion: "Mevcut EPUB Sürümü",
+                upgrade: "🚀 EPUB 3'e Yükselt",
+                basicInfo: "Temel Bilgiler",
+                bookTitle: "Kitap Adı",
+                author: "Yazar",
+                publisher: "Yayıncı",
+                bookLanguage: "Dil",
+                additionalInfo: "Ekstra Meta Veriler",
+                isbn: "ISBN / Tanımlayıcı",
+                publicationDate: "Yayın Tarihi",
+                subject: "Kategori / Etiketler",
+                subjectPlaceholder: "Örn: Roman, Bilim Kurgu",
+                series: "Seri Adı",
+                seriesPlaceholder: "Örn: Vakıf Serisi",
+                description: "Açıklama / Özet",
+                download: "💾 Güncellenmiş EPUB Dosyasını İndir",
+                downloadFile: "İndirilecek Dosya",
+                authorFallback: "Yazar",
+                titleFallback: "Kitap",
+                invalidFile: "Geçersiz EPUB dosyası!",
+                readError: "EPUB dosyası okunurken hata oluştu!",
+                upgraded: "Sürüm EPUB 3.0 olarak güncellendi!",
+                tableOfContents: "İçindekiler",
+                start: "Başlangıç"
+            }
+        };
+
+        let currentLanguage = localStorage.getItem("epub-editor-language") ||
+            (document.documentElement.lang === "tr" ? "tr" : "en");
+
+        function t(key) {
+            return translations[currentLanguage][key] || translations.en[key] || key;
+        }
+
+        function applyLanguage(language) {
+            currentLanguage = language;
+            document.documentElement.lang = language;
+            localStorage.setItem("epub-editor-language", language);
+            document.querySelectorAll("[data-i18n]").forEach((element) => {
+                element.textContent = t(element.dataset.i18n);
+            });
+            document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+                element.placeholder = t(element.dataset.i18nPlaceholder);
+            });
+            document.getElementById("languageSelect").value = language;
+            if (typeof updateFileNamePreview === "function") {
+                updateFileNamePreview();
+            }
+        }
+
+        document.getElementById("languageSelect").addEventListener("change", (event) => {
+            applyLanguage(event.target.value);
+        });
+        applyLanguage(currentLanguage);
+
+        let loadedZip = null;
+        let opfPath = "";
+        let opfDoc = null;
+        let coverBlob = null;
+        let currentVersion = "2.0";
+
+        // Run when an EPUB file is selected
+        document.getElementById('epubFile').addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            try {
+                loadedZip = await JSZip.loadAsync(file);
+
+                // 1. Read META-INF/container.xml
+                const containerFile = loadedZip.file("META-INF/container.xml");
+                if (!containerFile) return alert(t("invalidFile"));
+                const containerXml = await containerFile.async("text");
+                const parser = new DOMParser();
+                const containerDoc = parser.parseFromString(containerXml, "text/xml");
+                opfPath = containerDoc.querySelector("rootfile").getAttribute("full-path");
+
+                // 2. Parse the OPF file
+                const opfFile = loadedZip.file(opfPath);
+                const opfXml = await opfFile.async("text");
+                opfDoc = parser.parseFromString(opfXml, "text/xml");
+
+                // Check the EPUB version
+                const packageEl = opfDoc.querySelector("package");
+                currentVersion = packageEl ? packageEl.getAttribute("version") || "2.0" : "2.0";
+                updateVersionUI();
+
+                // 3. Populate metadata fields
+                const getDC = (tag) => {
+                    const el = opfDoc.getElementsByTagNameNS("http://purl.org/dc/elements/1.1/", tag)[0] ||
+                               opfDoc.getElementsByTagName("dc:" + tag)[0];
+                    return el ? el.textContent : "";
+                };
+
+                document.getElementById('titleInput').value = getDC("title");
+                document.getElementById('authorInput').value = getDC("creator");
+                document.getElementById('publisherInput').value = getDC("publisher");
+                document.getElementById('languageInput').value = getDC("language");
+                document.getElementById('isbnInput').value = getDC("identifier");
+                document.getElementById('dateInput').value = getDC("date").split("T")[0];
+                document.getElementById('subjectInput').value = getDC("subject");
+                document.getElementById('descriptionInput').value = getDC("description");
+
+                // Calibre Series
+                const seriesMeta = opfDoc.querySelector('meta[name="calibre:series"]');
+                document.getElementById('seriesInput').value = seriesMeta ? seriesMeta.getAttribute('content') : "";
+
+                // 4. Find and load the existing cover
+                await extractCoverImage();
+
+                updateFileNamePreview();
+                document.getElementById('editorSection').classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                alert(t("readError"));
+            }
+        });
+
+        // Extract the existing cover image
+        async function extractCoverImage() {
+            let coverPath = null;
+
+            // Check the cover metadata ID
+            const coverMeta = opfDoc.querySelector('meta[name="cover"]');
+            if (coverMeta) {
+                const coverId = coverMeta.getAttribute('content');
+                const item = opfDoc.querySelector(`item[id="${coverId}"]`);
+                if (item) coverPath = item.getAttribute('href');
+            }
+
+            if (coverPath) {
+                const opfDir = opfPath.includes("/") ? opfPath.substring(0, opfPath.lastIndexOf("/") + 1) : "";
+                const fullCoverPath = opfDir + coverPath;
+                const imgFile = loadedZip.file(fullCoverPath);
+
+                if (imgFile) {
+                    const blob = await imgFile.async("blob");
+                    displayCover(blob);
+                }
+            }
+        }
+
+        // Display the cover in the interface
+        function displayCover(blob) {
+            const preview = document.getElementById('coverPreview');
+            const noCoverText = document.getElementById('noCoverText');
+            preview.src = URL.createObjectURL(blob);
+            preview.classList.remove('hidden');
+            noCoverText.classList.add('hidden');
+        }
+
+        // Load a new cover
+        document.getElementById('coverInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                coverBlob = file;
+                displayCover(file);
+            }
+        });
+
+        // Update the EPUB version interface
+        function updateVersionUI() {
+            const badge = document.getElementById('versionBadge');
+            const btn = document.getElementById('upgradeVersionBtn');
+            badge.textContent = `EPUB ${currentVersion}`;
+
+            if (currentVersion.startsWith("2")) {
+                btn.classList.remove('hidden');
+            } else {
+                btn.classList.add('hidden');
+            }
+        }
+
+        // Upgrade EPUB 2 to EPUB 3
+        document.getElementById('upgradeVersionBtn').addEventListener('click', function() {
+            currentVersion = "3.0";
+            const packageEl = opfDoc.querySelector("package");
+            if (packageEl) packageEl.setAttribute("version", "3.0");
+
+            // Check for and add the EPUB 3 navigation document
+            let navItem = opfDoc.querySelector('item[properties~="nav"]');
+            if (!navItem) {
+                const manifest = opfDoc.querySelector('manifest');
+                navItem = opfDoc.createElement('item');
+                navItem.setAttribute('id', 'nav_xhtml');
+                navItem.setAttribute('href', 'nav.xhtml');
+                navItem.setAttribute('media-type', 'application/xhtml+xml');
+                navItem.setAttribute('properties', 'nav');
+                manifest.appendChild(navItem);
+
+                // Minimal nav.xhtml content
+                const navContent = `<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+<head><title>${t("tableOfContents")}</title></head>
+<body><nav epub:type="toc" id="toc"><h1>${t("tableOfContents")}</h1><ol><li><a href="#">${t("start")}</a></li></ol></nav></body>
+</html>`;
+                const opfDir = opfPath.includes("/") ? opfPath.substring(0, opfPath.lastIndexOf("/") + 1) : "";
+                loadedZip.file(opfDir + "nav.xhtml", navContent);
+            }
+
+            updateVersionUI();
+            alert(t("upgraded"));
+        });
+
+        // File name preview
+function updateFileNamePreview() {
+    const author = document.getElementById('authorInput').value.trim() || t("authorFallback");
+    const title = document.getElementById('titleInput').value.trim() || t("titleFallback");
+    const dateVal = document.getElementById('dateInput').value;
+
+    // Yayın tarihinden yılı çek (YYYY)
+    let yearPrefix = "";
+    if (dateVal) {
+        const parsedYear = new Date(dateVal).getFullYear();
+        if (!isNaN(parsedYear)) {
+            yearPrefix = `${parsedYear} - `;
+        }
+    }
+
+    const finalFileName = `${yearPrefix}${title} (${author}).epub`;
+    document.getElementById('downloadNamePreview').textContent = `${t("downloadFile")}: ${finalFileName}`;
+}
+
+// Update the preview when date or name fields change
+['authorInput', 'titleInput', 'dateInput'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updateFileNamePreview);
+    document.getElementById(id).addEventListener('change', updateFileNamePreview);
+});
+
+        ['authorInput', 'titleInput'].forEach(id => {
+            document.getElementById(id).addEventListener('input', updateFileNamePreview);
+        });
+
+        // Update and download
+        document.getElementById('saveBtn').addEventListener('click', async function() {
+            if (!loadedZip || !opfDoc) return;
+
+            // Update Dublin Core metadata
+            const setDC = (tag, val) => {
+                if (!val) return;
+                let el = opfDoc.getElementsByTagNameNS("http://purl.org/dc/elements/1.1/", tag)[0] ||
+                         opfDoc.getElementsByTagName("dc:" + tag)[0];
+                if (!el) {
+                    const metadata = opfDoc.getElementsByTagName("metadata")[0];
+                    el = opfDoc.createElementNS("http://purl.org/dc/elements/1.1/", "dc:" + tag);
+                    metadata.appendChild(el);
+                }
+                el.textContent = val;
+            };
+
+            setDC("title", document.getElementById('titleInput').value);
+            setDC("creator", document.getElementById('authorInput').value);
+            setDC("publisher", document.getElementById('publisherInput').value);
+            setDC("language", document.getElementById('languageInput').value);
+            setDC("identifier", document.getElementById('isbnInput').value);
+            setDC("date", document.getElementById('dateInput').value);
+            setDC("subject", document.getElementById('subjectInput').value);
+            setDC("description", document.getElementById('descriptionInput').value);
+            // Update Calibre series metadata
+            const seriesVal = document.getElementById('seriesInput').value;
+            if (seriesVal) {
+                let seriesMeta = opfDoc.querySelector('meta[name="calibre:series"]');
+                if (!seriesMeta) {
+                    seriesMeta = opfDoc.createElement('meta');
+                    seriesMeta.setAttribute('name', 'calibre:series');
+                    opfDoc.querySelector('metadata').appendChild(seriesMeta);
+                }
+                seriesMeta.setAttribute('content', seriesVal);
+            }
+
+            // Update the cover file
+            if (coverBlob) {
+                const opfDir = opfPath.includes("/") ? opfPath.substring(0, opfPath.lastIndexOf("/") + 1) : "";
+                const coverFileName = "cover_updated.jpg";
+                const fullCoverPath = opfDir + coverFileName;
+
+                // Görseli ZIP'e yaz
+                loadedZip.file(fullCoverPath, coverBlob);
+
+                // OPF Manifest ve Metadata güncelle
+                let manifest = opfDoc.querySelector('manifest');
+                let coverItem = opfDoc.querySelector('item[id="cover-image"]') || opfDoc.querySelector('item[id="cover"]');
+
+                if (!coverItem) {
+                    coverItem = opfDoc.createElement('item');
+                    coverItem.setAttribute('id', 'cover-image');
+                    manifest.appendChild(coverItem);
+                }
+                coverItem.setAttribute('href', coverFileName);
+                coverItem.setAttribute('media-type', coverBlob.type || 'image/jpeg');
+
+                let coverMeta = opfDoc.querySelector('meta[name="cover"]');
+                if (!coverMeta) {
+                    coverMeta = opfDoc.createElement('meta');
+                    coverMeta.setAttribute('name', 'cover');
+                    opfDoc.querySelector('metadata').appendChild(coverMeta);
+                }
+                coverMeta.setAttribute('content', coverItem.getAttribute('id'));
+            }
+
+            // Update the OPF file
+            const serializer = new XMLSerializer();
+            loadedZip.file(opfPath, serializer.serializeToString(opfDoc));
+
+            // Yeni EPUB İndir
+            const blob = await loadedZip.generateAsync({ type: "blob", mimeType: "application/epub+zip" });
+            const author = document.getElementById('authorInput').value.trim() || "Author";
+            const title = document.getElementById('titleInput').value.trim() || "Book";
+
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${author} - ${title}.epub`;
+            link.click();
+        });
+    </script>
+</body>
+</html>
