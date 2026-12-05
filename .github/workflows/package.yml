@@ -1,0 +1,29 @@
+name: Package
+
+on:
+  workflow_dispatch:
+
+jobs:
+  package:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: epub-metadata-editor-linux
+          - os: windows-latest
+            artifact: epub-metadata-editor-windows
+          - os: macos-latest
+            artifact: epub-metadata-editor-macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv python install
+      - run: uv sync --extra build
+      - run: uv run pyinstaller epub_metadata_editor.spec
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/epub-metadata-editor*

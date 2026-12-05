@@ -19,6 +19,11 @@ dev = [
     "ruff"
 ]
 
+[project.optional-dependencies]
+build = [
+    "pyinstaller>=6.0",
+]
+
 [project.scripts]
 epub-editor = "main:main"
 
