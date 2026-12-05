@@ -1,4 +1,4 @@
-[![GitHub Pages](https://img.shields.io/badge/Live_Demo-GitHub_Pages-2ea44f?style=for-the-badge&logo=github)](https://tekrei.github.io/epub-metadata-editor)
+[![GitHub Pages](https://img.shields.io/badge/Live_Demo-GitHub_Pages-2ea44f?style=for-the-badge&logo=github)](https://kinefi.github.io/epub-metadata-editor)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=for-the-badge)](LICENSE)
 
 # EPUB Metadata Editor
@@ -7,7 +7,7 @@ A lightweight, browser-based EPUB metadata and cover editor. It runs entirely
 in the browser, requires no installation or server, and does not upload your
 book files to a remote service.
 
-**Live application:** [https://tekrei.github.io/epub-metadata-editor](https://tekrei.github.io/epub-metadata-editor)
+**Live application:** [https://kinefi.github.io/epub-metadata-editor](https://kinefi.github.io/epub-metadata-editor)
 
 ## Browser Application
 

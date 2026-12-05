@@ -228,9 +228,9 @@ class Dialogs:
     def show_about(parent):
         QMessageBox.about(
             parent,
-            "About EpubMetadata Editor",
-            "<b>EpubMetadata Editor</b><br>Apache License Version 2.0<br>"
-            '<a href="https://github.com/tekrei/EpubMetadataEditor">'
+            "About Epub Metadata Editor",
+            "<b>Epub Metadata Editor</b><br>Apache License Version 2.0<br>"
+            '<a href="https://github.com/kinefi/epub-metadata-editor">'
             "Project website</a>",
         )
 

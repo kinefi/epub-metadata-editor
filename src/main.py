@@ -9,7 +9,7 @@ from ui import MainWindow
 
 def main():
     app = QApplication([])
-    app.setApplicationName("EpubMetadata Editor")
+    app.setApplicationName("Epub Metadata Editor")
     window = MainWindow()
     window.show()
     return app.exec()

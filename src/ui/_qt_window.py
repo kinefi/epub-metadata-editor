@@ -20,7 +20,7 @@ CONFIG_FILE = CONFIG_DIR / "settings.json"
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("EpubMetadata Editor")
+        self.setWindowTitle("Epub Metadata Editor")
         self.resize(1024, 768)
 
         self.config_manager = ConfigManager(CONFIG_FILE)
